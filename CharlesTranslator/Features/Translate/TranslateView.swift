@@ -17,12 +17,16 @@ struct TranslateView: View {
     @Environment(AppEnvironment.self) private var appEnvironment
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @State private var didCopy = false
     @FocusState private var isInputFocused: Bool
 
     private var viewModel: TranslateViewModel { appEnvironment.translateViewModel }
-    private var isWide: Bool { horizontalSizeClass == .regular }
+    /// Side by side in wide windows, and in any short one (iPhone landscape is
+    /// compact-height): stacking there leaves a one-line editor once the
+    /// keyboard is up.
+    private var isWide: Bool { horizontalSizeClass == .regular || verticalSizeClass == .compact }
 
     var body: some View {
         Group {

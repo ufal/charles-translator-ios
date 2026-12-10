@@ -152,6 +152,13 @@ Implementation notes:
   moved into the content as headers of the input/output panes. On iOS 27.1+
   `toolbarVerticalCompressionBehavior(.prefersToolbarItems)` keeps them over the tab bar when the
   rail is cramped.
+- **iPhone landscape enabled (2026-12-11):** the iPhone had been portrait-only since the scaffold
+  (no recorded reason); it now supports portrait + both landscapes. Upside-down portrait stays off
+  on iPhone — iOS ignores it on Face ID / Dynamic Island iPhones anyway. Translate uses the
+  side-by-side layout whenever width is regular *or* height is compact (iPhone landscape).
+  Verified on iPhone 17 and 17 Pro Max. Known tight spot: iPhone 17 landscape with the keyboard
+  up leaves a ~2-line editor and the floating keyboard "Done" button covers the end of the first
+  translation line — inherent to a 402 pt-tall screen; revisit if testers complain.
 - Conversation keeps its in-content mic row on purpose: the two mics map to the left/right sides
   of the conversation (HIG: keep controls near the content they affect).
 - Inner (unfolded) display not yet tested: unfolding needs Xcode's Device Hub (no `simctl`
