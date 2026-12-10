@@ -5,7 +5,7 @@
 > ground truth, and write its outcomes back into this file rather than scattering plans across
 > ad-hoc notes.
 >
-> **Status:** v1 feature-complete and in TestFlight (latest: 1.0 (3), 2026-12-10). An external
+> **Status:** v1 feature-complete and in TestFlight (latest: 1.0 (4), 2026-12-11). An external
 > (speech-service) decision remains open.
 
 ---
@@ -41,8 +41,9 @@ expires 2027-09-15) in the keychain, app registered (Apple ID `6799225739`), sig
 | 1.0 (1) | 2026-09-15 | up to `67611b9` (before offline-model indicators) | Xcode Organizer |
 | 1.0 (2) | 2026-09-15 | same archive as (1), re-uploaded | Xcode Organizer |
 | 1.0 (3) | 2026-12-10 | `13b86b4` — first build with offline-speech-model indicators | `Scripts/testflight.sh 3` → Organizer upload |
+| 1.0 (4) | 2026-12-11 | `2b78dc9` — native iPad/iOS UI refresh, iPhone Duo toolbar placement, iPhone landscape, sentence-spacing fix | `Scripts/testflight.sh 4` → Organizer upload |
 
-- **Next build number: 4.** Build numbers must strictly increase per marketing version `1.0`.
+- **Next build number: 5.** Build numbers must strictly increase per marketing version `1.0`.
 - No App Store Connect API key is configured, so `Scripts/testflight.sh <n>` archives + exports and
   the upload is done by hand: Xcode › Window › Organizer › Archives › select build › Distribute App ›
   App Store Connect (or *TestFlight Internal Only* to make the build un-submittable to the App Store).
@@ -65,7 +66,7 @@ expires 2027-09-15) in the keychain, app registered (Apple ID `6799225739`), sig
 - On-device speech-model availability surfaced in Settings + a blue on-device dot on the mic
   (see plan below).
 - TestFlight tooling, privacy manifest, export compliance, app icon, provisional App Store screenshots.
-- App Store Connect setup + TestFlight builds 1–3 (see "Distribution / TestFlight" above).
+- App Store Connect setup + TestFlight builds 1–4 (see "Distribution / TestFlight" above).
 - Localization review notes (see `Documentation/LocalizationNotes.md`).
 
 ### 📋 Completed implementation plan — Offline-model indicators & mic on-device styling

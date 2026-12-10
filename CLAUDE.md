@@ -28,14 +28,14 @@ xcodebuild test -project CharlesTranslator.xcodeproj -scheme CharlesTranslator \
 
 ## Distribution (TestFlight)
 
-Set up and in use (builds 1–3 in TestFlight; build history and the Organizer upload steps are in
+Set up and in use (builds 1–4 in TestFlight; build history and the Organizer upload steps are in
 `Documentation/project-plan.md` → "Distribution / TestFlight"). Per build:
 
 ```sh
 Scripts/testflight.sh <next-build-number>
 ```
 
-App Store Connect refuses a build number it has already accepted, so increment every time (next: 4).
+App Store Connect refuses a build number it has already accepted, so increment every time (next: 5).
 No ASC API key is configured, so the script stops after export; upload via Xcode Organizer. The
 intent is TestFlight only — do not submit for App Store review unless asked.
 `MARKETING_VERSION` (currently `1.0`) and `CURRENT_PROJECT_VERSION` are the single source of truth.
