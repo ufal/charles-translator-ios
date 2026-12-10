@@ -34,19 +34,3 @@ struct LanguageMenu: View {
         .accessibilityValue(selection.displayName)
     }
 }
-
-struct SwapButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label("Swap languages", systemImage: "arrow.left.arrow.right")
-                .labelStyle(.iconOnly)
-                .font(.body.weight(.semibold))
-                .frame(width: 32, height: 32)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.borderless)
-        .tint(.secondary)
-    }
-}

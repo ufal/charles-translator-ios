@@ -8,10 +8,11 @@ import SwiftData
 /// freely resized (iPadOS 26), so a narrow iPad window gets the same stacked
 /// layout as iPhone, and a wide one shows source and translation side by side.
 ///
-/// Controls live in a bottom bar in the Liquid Glass layer (languages + mic,
-/// within thumb reach on iPhone and clear of the window controls that iPadOS
-/// places at the toolbar's leading edge); the text itself stays in the plain
-/// content layer.
+/// Each language picker sits at the top of the pane it controls (HIG: keep
+/// controls near the content they affect). The mic and swap are standard
+/// toolbar items, so the system places them: the top bar on iPhone and iPad,
+/// and the vertical control rail on iPhone Duo's outer display (and its inner
+/// display in landscape).
 struct TranslateView: View {
     @Environment(AppEnvironment.self) private var appEnvironment
     @Environment(\.modelContext) private var modelContext
@@ -31,17 +32,39 @@ struct TranslateView: View {
                 stackedLayout
             }
         }
-        .safeAreaBar(edge: .bottom) {
-            controlBar
-        }
         .navigationTitle("Charles Translator")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Top-bar trailing rather than a bottom toolbar: on iPhone a bottom
+            // toolbar collides with the tab bar. The system moves these items
+            // to the vertical control rail on iPhone Duo, and on iPad they sit
+            // beside the top tab bar.
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    viewModel.swapLanguages()
+                } label: {
+                    Label("Swap languages", systemImage: "arrow.left.arrow.right")
+                }
+
+                if viewModel.isSpeechRecognitionSupported {
+                    MicToolbarButton(
+                        isListening: viewModel.isListening,
+                        showsOnDeviceIndicator: viewModel.isSpeechRecognitionOnDevice
+                    ) {
+                        Task { await viewModel.toggleMic() }
+                    }
+                }
+            }
+
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Done") { isInputFocused = false }
             }
         }
+        // Translating is a task: when bars share a cramped vertical rail
+        // (iPhone Duo outer display in landscape), keep the mic and swap and
+        // minimize the tab bar instead.
+        .prefersToolbarItemsWhenCompressed()
         .task {
             if viewModel.historyStore == nil {
                 viewModel.historyStore = SwiftDataHistoryStore(modelContext: modelContext)
@@ -65,11 +88,13 @@ struct TranslateView: View {
 
     private var stackedLayout: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                sourceLanguageMenu
                 inputEditor
                     .frame(minHeight: 120)
                 inputStatus
                 Divider()
+                targetLanguageMenu
                 outputSection
             }
             .padding()
@@ -80,6 +105,7 @@ struct TranslateView: View {
     private var sideBySideLayout: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
+                sourceLanguageMenu
                 inputEditor
                     .frame(maxHeight: .infinity)
                 inputStatus
@@ -90,9 +116,12 @@ struct TranslateView: View {
             Divider()
 
             ScrollView {
-                outputSection
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    targetLanguageMenu
+                    outputSection
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -178,48 +207,25 @@ struct TranslateView: View {
         }
     }
 
-    // MARK: - Controls (Liquid Glass layer)
+    // MARK: - Language pickers (pane headers)
 
-    private var controlBar: some View {
-        GlassEffectContainer(spacing: 12) {
-            HStack(spacing: 12) {
-                HStack(spacing: 2) {
-                    LanguageMenu(
-                        title: String(localized: "picker.sourceLanguage", defaultValue: "Translate from"),
-                        languages: LanguagePairCatalog.allSourceLanguages,
-                        selection: viewModel.sourceLanguage,
-                        onSelect: viewModel.selectSourceLanguage
-                    )
-                    .frame(maxWidth: .infinity)
+    private var sourceLanguageMenu: some View {
+        LanguageMenu(
+            title: String(localized: "picker.sourceLanguage", defaultValue: "Translate from"),
+            languages: LanguagePairCatalog.allSourceLanguages,
+            selection: viewModel.sourceLanguage,
+            onSelect: viewModel.selectSourceLanguage
+        )
+        .font(.headline)
+    }
 
-                    SwapButton { viewModel.swapLanguages() }
-
-                    LanguageMenu(
-                        title: String(localized: "picker.targetLanguage", defaultValue: "Translate to"),
-                        languages: viewModel.reachableTargetLanguages,
-                        selection: viewModel.targetLanguage,
-                        onSelect: viewModel.selectTargetLanguage
-                    )
-                    .frame(maxWidth: .infinity)
-                }
-                .font(.headline)
-                .padding(.horizontal, 12)
-                .frame(height: 52)
-                .glassEffect(.regular.interactive(), in: .capsule)
-
-                if viewModel.isSpeechRecognitionSupported {
-                    MicButton(
-                        isListening: viewModel.isListening,
-                        showsOnDeviceIndicator: viewModel.isSpeechRecognitionOnDevice,
-                        action: {
-                            Task { await viewModel.toggleMic() }
-                        }
-                    )
-                }
-            }
-        }
-        .frame(maxWidth: 560)
-        .padding(.horizontal)
-        .padding(.bottom, 8)
+    private var targetLanguageMenu: some View {
+        LanguageMenu(
+            title: String(localized: "picker.targetLanguage", defaultValue: "Translate to"),
+            languages: viewModel.reachableTargetLanguages,
+            selection: viewModel.targetLanguage,
+            onSelect: viewModel.selectTargetLanguage
+        )
+        .font(.headline)
     }
 }

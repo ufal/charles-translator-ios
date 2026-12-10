@@ -138,6 +138,27 @@ Implementation notes:
 - Fixed on the way (pre-existing): translated sentences were concatenated without spaces and kept
   the backend's trailing newline (`TranslationResult.joinedText`).
 
+**iPhone Duo (foldable, iOS 27.1) — checked 2026-12-10 on the "iPhone Duo" simulator (outer display):**
+- The system moves tab bars and *system* toolbars to a vertical rail on the trailing (right) edge on
+  the outer display and on the inner display in landscape (HIG: "Designing for iPhone Duo").
+  Our tab bar does this correctly.
+- Our custom Translate/Conversation control bar (`safeAreaBar` + `GlassEffectContainer`) is **not**
+  a system toolbar, so it stays at the bottom — against the HIG ("don't override the default bar
+  placement"; the outer display is short, so vertical space matters most there).
+- **Fixed (2026-12-11):** Translate's mic and swap are now system toolbar items
+  (`ToolbarItemGroup(placement: .topBarTrailing)`): top right on iPhone, beside the top tab bar
+  on iPad, and on the vertical rail on iPhone Duo — verified on all three simulators. A
+  `.bottomBar` toolbar was tried first but sits behind the tab bar on iPhone. The language menus
+  moved into the content as headers of the input/output panes. On iOS 27.1+
+  `toolbarVerticalCompressionBehavior(.prefersToolbarItems)` keeps them over the tab bar when the
+  rail is cramped.
+- Conversation keeps its in-content mic row on purpose: the two mics map to the left/right sides
+  of the conversation (HIG: keep controls near the content they affect).
+- Inner (unfolded) display not yet tested: unfolding needs Xcode's Device Hub (no `simctl`
+  command). The Translate side-by-side split already sits on the fold line; on iOS 27 consider
+  `ArrangementView` (split style) so the panes adapt when the device is partially folded, and check
+  the `.division` `ReservedRegion` for the hinge.
+
 **Planned changes**
 1. **Navigation (both):** migrate `.tabItem` to the `Tab(_:systemImage:value:)` API; add
    `.tabViewStyle(.sidebarAdaptable)` (iPad: top tab bar ⇄ sidebar; iPhone unchanged bottom bar);
