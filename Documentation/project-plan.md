@@ -5,8 +5,8 @@
 > ground truth, and write its outcomes back into this file rather than scattering plans across
 > ad-hoc notes.
 >
-> **Status:** v1 feature-complete. Distribution tooling in place; one-time App Store Connect setup
-> and an external (speech-service) decision remain.
+> **Status:** v1 feature-complete and in TestFlight (latest: 1.0 (3), 2026-12-10). An external
+> (speech-service) decision remains open.
 
 ---
 
@@ -28,8 +28,31 @@ A native iOS port of the [Charles Translator Android app](https://github.com/ufa
 ### Current state (verified)
 
 - Working tree is clean; everything on `main` is committed and pushed.
-- `Scripts/testflight.sh` + privacy manifest + export-compliance key are in place; the repo side of
-  distribution is done.
+- **Universal app already:** `TARGETED_DEVICE_FAMILY = "1,2"` (iPhone + iPad), all four orientations
+  on iPad. The iPad UI is currently the iPhone layout stretched — see "Native iPad + iOS UI refresh" below.
+
+### Distribution / TestFlight (verified 2026-12-10)
+
+App Store Connect one-time setup is **done**: Apple Distribution certificate (team `8YW3ZU8MFU`,
+expires 2027-09-15) in the keychain, app registered (Apple ID `6799225739`), signing automatic.
+
+| Build | Uploaded | Contents | How |
+|-------|----------|----------|-----|
+| 1.0 (1) | 2026-09-15 | up to `67611b9` (before offline-model indicators) | Xcode Organizer |
+| 1.0 (2) | 2026-09-15 | same archive as (1), re-uploaded | Xcode Organizer |
+| 1.0 (3) | 2026-12-10 | `13b86b4` — first build with offline-speech-model indicators | `Scripts/testflight.sh 3` → Organizer upload |
+
+- **Next build number: 4.** Build numbers must strictly increase per marketing version `1.0`.
+- No App Store Connect API key is configured, so `Scripts/testflight.sh <n>` archives + exports and
+  the upload is done by hand: Xcode › Window › Organizer › Archives › select build › Distribute App ›
+  App Store Connect (or *TestFlight Internal Only* to make the build un-submittable to the App Store).
+  Copy `build/CharlesTranslator.xcarchive` into `~/Library/Developer/Xcode/Archives/<date>/` for it
+  to appear in Organizer. Setting `ASC_KEY_ID`/`ASC_ISSUER_ID` (+ `.p8` key) would let the script
+  upload directly.
+- Uploading does **not** release to the App Store; that needs an App Store version + App Review
+  submission, which has not been done. Intent for now: **TestFlight only**.
+- An App Store submission of this universal app will require **iPad screenshots** (the current
+  provisional ones in `Documentation/screenshots for AppStore/` are iPhone).
 
 ---
 
@@ -42,6 +65,7 @@ A native iOS port of the [Charles Translator Android app](https://github.com/ufa
 - On-device speech-model availability surfaced in Settings + a blue on-device dot on the mic
   (see plan below).
 - TestFlight tooling, privacy manifest, export compliance, app icon, provisional App Store screenshots.
+- App Store Connect setup + TestFlight builds 1–3 (see "Distribution / TestFlight" above).
 - Localization review notes (see `Documentation/LocalizationNotes.md`).
 
 ### 📋 Completed implementation plan — Offline-model indicators & mic on-device styling
@@ -66,6 +90,61 @@ Key implementation notes:
   `SettingsView` section, `MicButton` corner dot, `Color.charlesBlue`.
 
 ### 🔜 Future work (documented, not yet implemented)
+
+#### Native iPad + iOS UI refresh (next candidate)
+*Goal: the most native, modern feel on both iPhone and iPad — usability first. Checked against the
+HIG (Materials/Liquid Glass, Color, Windows, Multitasking, Split views) and SwiftUI docs for the
+iOS/iPadOS 26 deployment target + Xcode 27 SDK, 2026-12-10.*
+
+The app already ships universal (`TARGETED_DEVICE_FAMILY = "1,2"`, all iPad orientations, no
+`UIRequiresFullScreen`). Today the iPad shows the iPhone layout stretched.
+
+**Platform facts that shape the design**
+- **iPadOS 26 windowing:** in "Windowed" mode people freely resize windows (Mac-like, with window
+  controls at the *leading edge of the toolbar*). Layout must therefore adapt to *window width*
+  (size class / available width), never to device idiom — an iPad window can be phone-narrow.
+  HIG: don't put toolbar buttons at the leading edge where window controls would cover them.
+- **Liquid Glass:** standard bars, tab bars, toolbars, sheets and system button styles adopt it
+  automatically. HIG: glass is for the *functional layer* (navigation/controls) only — **never in the
+  content layer**; use custom glass sparingly; tint (stained glass) only the primary action; don't
+  colour multiple controls. iOS 27 refreshed materials/bars come for free with standard components.
+- **Tab bar vs sidebar:** with `TabView` on iPadOS 18+ the tab bar already floats at the top;
+  `.tabViewStyle(.sidebarAdaptable)` lets it morph into a sidebar. Apple's advice: start with a tab
+  bar if unsure — with 4 peer destinations, the tab bar is right; sidebar is optional.
+- **Menu bar on iPad (iPadOS 26):** SwiftUI `.commands { CommandMenu … }` populates it, and every
+  item with `.keyboardShortcut` also becomes a hardware-keyboard command.
+- **Multiple windows:** not enabled (no `UIApplicationSupportsMultipleScenes`). Keep it that way for
+  now: `AppEnvironment` (view models, speech services) is app-scoped, so a second window would mirror
+  the same state and fight over the mic/audio session. Revisit only if per-window state is wanted.
+- **iOS 27-only APIs** (`visibilityPriority`, `toolbarOverflowMenu`, `topBarPinnedTrailing`, swipe
+  actions on any view) need `#available(iOS 27, *)`. **Decision (2026-12-10): keep the iOS 26
+  deployment target**; use iOS 27 APIs only behind `#available` with an iOS 26 fallback.
+
+**Planned changes**
+1. **Navigation (both):** migrate `.tabItem` to the `Tab(_:systemImage:value:)` API; add
+   `.tabViewStyle(.sidebarAdaptable)` (iPad: top tab bar ⇄ sidebar; iPhone unchanged bottom bar);
+   `.tabBarMinimizeBehavior(.onScrollDown)` on iPhone for content-heavy screens (History).
+2. **Accent colour:** make Charles red the asset-catalog `AccentColor` instead of per-view
+   `foregroundStyle(Color.charlesRed)`, so system controls, selection and prominent glass pick it up.
+3. **Controls into the glass layer, out of the content layer:**
+   - Translate: move the language pills + swap into the navigation bar / toolbar (system glass),
+     replacing the custom `.thinMaterial` capsules; the mic stays a primary action —
+     `.buttonStyle(.glassProminent)` tinted red while listening (the one tinted control).
+   - Conversation: put the two mics + language menu in a bottom toolbar (system glass) instead of a
+     hand-built row.
+   - Remove custom backgrounds/`.plain` styling on controls where a system style fits.
+4. **Translate layout (regular width):** input and translation side by side under the language bar;
+   larger output type; stacked in compact width (iPhone, narrow iPad windows).
+5. **Readable widths:** cap conversation bubbles, History rows and Settings to a readable width on
+   wide windows; Settings stays a standard `Form`.
+6. **Menu bar + keyboard:** `CommandMenu("Translate")` with Translate (⌘↩), Swap languages,
+   Start/stop dictation, Copy translation, Speak translation; Clear conversation; ⌘1–4 tab switching
+   if not provided by the system.
+7. **Pointer & polish:** hover effects on custom controls, `.contextMenu` on history rows/bubbles
+   (Copy, Speak, Favourite), drag-out of translated text.
+8. **Verify:** compact ↔ regular transitions while live-resizing a window, Stage Manager/windowed
+   mode, both orientations, Dynamic Type, Reduce Transparency / Increase Contrast; iPad screenshots
+   for App Store Connect.
 
 #### Speech output / speech-to-speech seed
 A speech-output (speaker) control that reads the translated text aloud via `TextToSpeechService`.
