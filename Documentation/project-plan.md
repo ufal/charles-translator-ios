@@ -120,6 +120,24 @@ The app already ships universal (`TARGETED_DEVICE_FAMILY = "1,2"`, all iPad orie
   actions on any view) need `#available(iOS 27, *)`. **Decision (2026-12-10): keep the iOS 26
   deployment target**; use iOS 27 APIs only behind `#available` with an iOS 26 fallback.
 
+**Status (2026-12-10): first pass implemented** — steps 1–7 below are in the app, verified on the
+iPad Pro 13" simulator (portrait, landscape with sidebar, keyboard) and iPhone 17; 22 unit tests
+pass. Remaining: step 8's full checklist (Stage Manager live-resizing, Dynamic Type, Reduce
+Transparency / Increase Contrast, real devices), iPad App Store screenshots, and small polish —
+large navigation titles don't align with the centred readable column in wide windows.
+
+Implementation notes:
+- `DesignSystem/ReadableWidth.swift` — `readableContentMargins()`; on iPad the scroll view runs
+  under the sidebar (reported as a leading safe-area inset) and content margins are measured from
+  its full edge, so the sidebar width is added to the leading margin.
+- Language selection is now a native `Menu` + inline `Picker` (`LanguageMenu`), replacing the
+  modal picker sheet; the Translate controls live in a `.safeAreaBar(edge: .bottom)`
+  `GlassEffectContainer`, so they ride above the keyboard.
+- `App/TranslatorCommands.swift` — iPad menu bar: Translate menu (⇧⌘S swap, ⇧⌘D dictation,
+  ⇧⌘C copy, ⇧⌘R speak, ⇧⌘K clear conversation) and ⌘1–⌘4 for the tabs.
+- Fixed on the way (pre-existing): translated sentences were concatenated without spaces and kept
+  the backend's trailing newline (`TranslationResult.joinedText`).
+
 **Planned changes**
 1. **Navigation (both):** migrate `.tabItem` to the `Tab(_:systemImage:value:)` API; add
    `.tabViewStyle(.sidebarAdaptable)` (iPad: top tab bar ⇄ sidebar; iPhone unchanged bottom bar);

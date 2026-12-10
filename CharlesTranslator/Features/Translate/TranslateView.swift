@@ -2,30 +2,37 @@ import SwiftUI
 import UIKit
 import SwiftData
 
+/// Text translation.
+///
+/// Layout adapts to the *window* width, not the device: iPad windows can be
+/// freely resized (iPadOS 26), so a narrow iPad window gets the same stacked
+/// layout as iPhone, and a wide one shows source and translation side by side.
+///
+/// Controls live in a bottom bar in the Liquid Glass layer (languages + mic,
+/// within thumb reach on iPhone and clear of the window controls that iPadOS
+/// places at the toolbar's leading edge); the text itself stays in the plain
+/// content layer.
 struct TranslateView: View {
     @Environment(AppEnvironment.self) private var appEnvironment
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
-    @State private var isPickingSource = false
-    @State private var isPickingTarget = false
     @State private var didCopy = false
     @FocusState private var isInputFocused: Bool
 
     private var viewModel: TranslateViewModel { appEnvironment.translateViewModel }
+    private var isWide: Bool { horizontalSizeClass == .regular }
 
     var body: some View {
-        VStack(spacing: 0) {
-            languageBar
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    inputSection
-                    Divider()
-                    outputSection
-                }
-                .padding()
+        Group {
+            if isWide {
+                sideBySideLayout
+            } else {
+                stackedLayout
             }
-            .scrollDismissesKeyboard(.interactively)
+        }
+        .safeAreaBar(edge: .bottom) {
+            controlBar
         }
         .navigationTitle("Charles Translator")
         .navigationBarTitleDisplayMode(.inline)
@@ -42,67 +49,164 @@ struct TranslateView: View {
         }
         .onDisappear {
             viewModel.stopListeningIfNeeded()
+            // Leaving the tab with the keyboard up would otherwise keep a stale
+            // keyboard gap if the window resizes while the tab is hidden.
+            isInputFocused = false
         }
         .onChange(of: appEnvironment.pendingTranslateReload) { _, item in
             guard let item else { return }
             viewModel.consumeHistoryReload(item)
             appEnvironment.pendingTranslateReload = nil
         }
-        .sheet(isPresented: $isPickingSource) {
-            LanguagePickerSheet(
-                title: String(localized: "picker.sourceLanguage", defaultValue: "Translate from"),
-                languages: LanguagePairCatalog.allSourceLanguages,
-                selected: viewModel.sourceLanguage,
-                onSelect: viewModel.selectSourceLanguage
-            )
-        }
-        .sheet(isPresented: $isPickingTarget) {
-            LanguagePickerSheet(
-                title: String(localized: "picker.targetLanguage", defaultValue: "Translate to"),
-                languages: viewModel.reachableTargetLanguages,
-                selected: viewModel.targetLanguage,
-                onSelect: viewModel.selectTargetLanguage
-            )
-        }
         .sensoryFeedback(.success, trigger: didCopy)
     }
 
-    private var languageBar: some View {
-        HStack(spacing: 12) {
-            LanguagePillView(language: viewModel.sourceLanguage) { isPickingSource = true }
-            SwapButton { viewModel.swapLanguages() }
-            LanguagePillView(language: viewModel.targetLanguage) { isPickingTarget = true }
+    // MARK: - Layouts
+
+    private var stackedLayout: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                inputEditor
+                    .frame(minHeight: 120)
+                inputStatus
+                Divider()
+                outputSection
+            }
+            .padding()
         }
-        // Center the source ⇄ target pair under the centered inline title.
-        .frame(maxWidth: .infinity)
-        .padding()
+        .scrollDismissesKeyboard(.interactively)
     }
 
-    private var inputSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ZStack(alignment: .topLeading) {
-                if viewModel.inputText.isEmpty {
-                    Text("Enter text")
-                        .foregroundStyle(.tertiary)
-                        .padding(.top, 8)
-                        .padding(.leading, 5)
-                }
-                TextEditor(text: Binding(
-                    get: { viewModel.inputText },
-                    set: { viewModel.setInputText($0, inputType: .keyboard) }
-                ))
-                .focused($isInputFocused)
-                .scrollContentBackground(.hidden)
-                .frame(minHeight: 120)
+    private var sideBySideLayout: some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                inputEditor
+                    .frame(maxHeight: .infinity)
+                inputStatus
             }
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-            HStack {
-                if viewModel.isOverCharacterLimit {
-                    Text("\(viewModel.inputText.count)/\(TranslateViewModel.maxCharacters)")
-                        .font(.caption)
-                        .foregroundStyle(.red)
+            Divider()
+
+            ScrollView {
+                outputSection
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    // MARK: - Input
+
+    private var inputEditor: some View {
+        TextEditor(text: Binding(
+            get: { viewModel.inputText },
+            set: { viewModel.setInputText($0, inputType: .keyboard) }
+        ))
+        .font(isWide ? .title3 : .body)
+        .focused($isInputFocused)
+        .scrollContentBackground(.hidden)
+        .overlay(alignment: .topLeading) {
+            if viewModel.inputText.isEmpty {
+                Text("Enter text")
+                    .font(isWide ? .title3 : .body)
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 8)
+                    .padding(.leading, 5)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var inputStatus: some View {
+        if viewModel.isOverCharacterLimit {
+            Text("\(viewModel.inputText.count)/\(TranslateViewModel.maxCharacters)")
+                .font(.caption)
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+
+        if let errorMessage = viewModel.errorMessage {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+
+                if viewModel.canRetryTranslation {
+                    Button("Try Again") {
+                        viewModel.retryTranslation()
+                    }
+                    .font(.footnote.weight(.semibold))
                 }
-                Spacer()
+            }
+        }
+    }
+
+    // MARK: - Output
+
+    private var outputSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if viewModel.isTranslating {
+                ProgressView()
+                    .frame(maxWidth: .infinity, alignment: .center)
+            } else if !viewModel.outputText.isEmpty {
+                Text(viewModel.outputText)
+                    .font(isWide ? .title2 : .title3)
+                    .textSelection(.enabled)
+
+                HStack(spacing: 20) {
+                    Button {
+                        viewModel.speakOutput()
+                    } label: {
+                        Label("Speak Translation", systemImage: "speaker.wave.2")
+                    }
+
+                    Button {
+                        UIPasteboard.general.string = viewModel.outputText
+                        didCopy.toggle()
+                    } label: {
+                        Label("Copy Translation", systemImage: "doc.on.doc")
+                    }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .font(.title3)
+            }
+        }
+    }
+
+    // MARK: - Controls (Liquid Glass layer)
+
+    private var controlBar: some View {
+        GlassEffectContainer(spacing: 12) {
+            HStack(spacing: 12) {
+                HStack(spacing: 2) {
+                    LanguageMenu(
+                        title: String(localized: "picker.sourceLanguage", defaultValue: "Translate from"),
+                        languages: LanguagePairCatalog.allSourceLanguages,
+                        selection: viewModel.sourceLanguage,
+                        onSelect: viewModel.selectSourceLanguage
+                    )
+                    .frame(maxWidth: .infinity)
+
+                    SwapButton { viewModel.swapLanguages() }
+
+                    LanguageMenu(
+                        title: String(localized: "picker.targetLanguage", defaultValue: "Translate to"),
+                        languages: viewModel.reachableTargetLanguages,
+                        selection: viewModel.targetLanguage,
+                        onSelect: viewModel.selectTargetLanguage
+                    )
+                    .frame(maxWidth: .infinity)
+                }
+                .font(.headline)
+                .padding(.horizontal, 12)
+                .frame(height: 52)
+                .glassEffect(.regular.interactive(), in: .capsule)
+
                 if viewModel.isSpeechRecognitionSupported {
                     MicButton(
                         isListening: viewModel.isListening,
@@ -113,51 +217,9 @@ struct TranslateView: View {
                     )
                 }
             }
-
-            if let errorMessage = viewModel.errorMessage {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote)
-                        .foregroundStyle(.red)
-
-                    if viewModel.canRetryTranslation {
-                        Button("Try Again") {
-                            viewModel.retryTranslation()
-                        }
-                        .font(.footnote.weight(.semibold))
-                    }
-                }
-            }
         }
-    }
-
-    private var outputSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if viewModel.isTranslating {
-                ProgressView()
-                    .frame(maxWidth: .infinity, alignment: .center)
-            } else if !viewModel.outputText.isEmpty {
-                Text(viewModel.outputText)
-                    .font(.title3)
-                    .textSelection(.enabled)
-
-                HStack(spacing: 24) {
-                    Button {
-                        viewModel.speakOutput()
-                    } label: {
-                        Image(systemName: "speaker.wave.2")
-                    }
-
-                    Button {
-                        UIPasteboard.general.string = viewModel.outputText
-                        didCopy.toggle()
-                    } label: {
-                        Image(systemName: "doc.on.doc")
-                    }
-                }
-                .font(.system(size: 18))
-                .foregroundStyle(Color.charlesRed)
-            }
-        }
+        .frame(maxWidth: 560)
+        .padding(.horizontal)
+        .padding(.bottom, 8)
     }
 }

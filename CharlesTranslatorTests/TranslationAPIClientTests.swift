@@ -108,4 +108,13 @@ final class TranslationAPIClientTests: XCTestCase {
             XCTFail("Unexpected error: \(error)")
         }
     }
+
+    /// Real backend shape: one segment per sentence, `\n` closing each input line.
+    func testJoinedTextSpacesSentencesAndKeepsLineBreaks() {
+        let sameLine = TranslationResult(segments: ["Доброго дня, як справи?", "Сьогодні гарна погода.\n"])
+        XCTAssertEqual(sameLine.joinedText, "Доброго дня, як справи? Сьогодні гарна погода.")
+
+        let multiLine = TranslationResult(segments: ["Привіт.", "Як ти?\n", "Гаразд.\n\n", "До побачення.\n"])
+        XCTAssertEqual(multiLine.joinedText, "Привіт. Як ти?\nГаразд.\n\nДо побачення.")
+    }
 }

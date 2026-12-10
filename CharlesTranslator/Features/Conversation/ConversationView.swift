@@ -23,6 +23,10 @@ struct ConversationView: View {
                             }
                         }
                         .padding()
+                        // On wide iPad windows keep the two sides of the
+                        // conversation within a readable column.
+                        .frame(maxWidth: ReadableWidth.maximum)
+                        .frame(maxWidth: .infinity)
                     }
                     .onChange(of: viewModel.bubbles.count) {
                         if let last = viewModel.bubbles.last {
@@ -31,15 +35,17 @@ struct ConversationView: View {
                     }
                 }
             }
-
-            if let errorMessage = viewModel.errorMessage {
-                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .padding(.horizontal)
+        }
+        .safeAreaBar(edge: .bottom) {
+            VStack(spacing: 8) {
+                if let errorMessage = viewModel.errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .padding(.horizontal)
+                }
+                actionsRow
             }
-
-            actionsRow
         }
         .navigationTitle("Conversation")
         .toolbar {
@@ -53,41 +59,40 @@ struct ConversationView: View {
         }
     }
 
+    /// One mic per speaker, in the Liquid Glass layer at the bottom of the
+    /// screen: the left side speaks Czech, the right side the chosen language.
     private var actionsRow: some View {
-        HStack {
-            VStack(spacing: 6) {
-                MicButton(isListening: viewModel.activeSide == .left) {
-                    Task { await viewModel.toggleMic(.left) }
-                }
-                Text(viewModel.leftLanguage.displayName)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            VStack(spacing: 6) {
-                MicButton(isListening: viewModel.activeSide == .right) {
-                    Task { await viewModel.toggleMic(.right) }
-                }
-
-                Menu {
-                    ForEach(LanguagePairCatalog.conversationTargetLanguages) { language in
-                        Button(language.displayName) {
-                            viewModel.selectRightLanguage(language)
-                        }
+        GlassEffectContainer(spacing: 24) {
+            HStack(alignment: .top) {
+                VStack(spacing: 6) {
+                    MicButton(isListening: viewModel.activeSide == .left) {
+                        Task { await viewModel.toggleMic(.left) }
                     }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(viewModel.rightLanguage.displayName)
-                        Image(systemName: "chevron.down")
-                    }
-                    .font(.caption)
+                    Text(viewModel.leftLanguage.displayName)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                .disabled(viewModel.activeSide != nil)
+
+                Spacer()
+
+                VStack(spacing: 6) {
+                    MicButton(isListening: viewModel.activeSide == .right) {
+                        Task { await viewModel.toggleMic(.right) }
+                    }
+                    LanguageMenu(
+                        title: String(localized: "picker.targetLanguage", defaultValue: "Translate to"),
+                        languages: LanguagePairCatalog.conversationTargetLanguages,
+                        selection: viewModel.rightLanguage,
+                        onSelect: viewModel.selectRightLanguage
+                    )
+                    .font(.subheadline)
+                    .disabled(viewModel.activeSide != nil)
+                }
             }
         }
-        .padding()
+        .frame(maxWidth: ReadableWidth.maximum)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 8)
     }
 }
 
@@ -108,7 +113,7 @@ private struct ConversationBubbleView: View {
                 Text(bubble.originalText)
                     .padding(10)
                     .background(
-                        bubble.position == .left ? Color(.secondarySystemBackground) : Color.charlesRed.opacity(0.15),
+                        bubble.position == .left ? Color(.secondarySystemBackground) : Color.accentColor.opacity(0.15),
                         in: RoundedRectangle(cornerRadius: 14)
                     )
                 if !bubble.translatedText.isEmpty {

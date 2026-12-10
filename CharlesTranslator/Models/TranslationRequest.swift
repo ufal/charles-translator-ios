@@ -24,5 +24,21 @@ struct TranslationRequest: Sendable {
 struct TranslationResult: Sendable, Equatable {
     let segments: [String]
 
-    var joinedText: String { segments.joined() }
+    /// The backend returns one segment per sentence. Line breaks from the input
+    /// come back as a trailing `\n` on the segment that ends the line; sentences
+    /// within a line carry no separator. Rejoin them with a space inside a line,
+    /// keep the original line breaks, and drop the final line break.
+    var joinedText: String {
+        var text = ""
+        for segment in segments {
+            if let last = text.last, !last.isWhitespace {
+                text.append(" ")
+            }
+            text.append(segment)
+        }
+        while let last = text.last, last.isWhitespace {
+            text.removeLast()
+        }
+        return text
+    }
 }

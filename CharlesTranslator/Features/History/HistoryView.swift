@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 /// Backed directly by `@Query` for live SwiftData reactivity rather than going
 /// through `HistoryStore` here — the store protocol exists for `TranslateViewModel`
@@ -32,6 +33,7 @@ struct HistoryView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .frame(maxWidth: 420)
             .padding()
 
             if visibleItems.isEmpty {
@@ -52,6 +54,32 @@ struct HistoryView: View {
                                     Label("Delete", systemImage: "trash")
                                 }
                             }
+                            .contextMenu {
+                                Button {
+                                    speak(item)
+                                } label: {
+                                    Label("Speak", systemImage: "speaker.wave.2")
+                                }
+                                Button {
+                                    UIPasteboard.general.string = item.outputText
+                                } label: {
+                                    Label("Copy Translation", systemImage: "doc.on.doc")
+                                }
+                                Button {
+                                    toggleFavourite(item)
+                                } label: {
+                                    Label(
+                                        item.isFavourite ? "Unfavourite" : "Favourite",
+                                        systemImage: item.isFavourite ? "star.slash" : "star"
+                                    )
+                                }
+                                Divider()
+                                Button(role: .destructive) {
+                                    delete(item)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                             .swipeActions(edge: .leading) {
                                 Button {
                                     toggleFavourite(item)
@@ -66,6 +94,7 @@ struct HistoryView: View {
                     }
                 }
                 .listStyle(.plain)
+                .readableContentMargins()
             }
         }
         .navigationTitle("History")
@@ -103,10 +132,13 @@ private struct HistoryRow: View {
                 }
                 Spacer()
                 Button(action: onSpeak) {
-                    Image(systemName: "speaker.wave.2")
+                    Label("Speak", systemImage: "speaker.wave.2")
+                        .labelStyle(.iconOnly)
+                        .font(.body)
+                        .frame(minWidth: 44, minHeight: 32)
+                        .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.charlesRed)
+                .buttonStyle(.borderless)
             }
             .font(.caption)
             .foregroundStyle(.secondary)

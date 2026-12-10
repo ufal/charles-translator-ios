@@ -194,19 +194,40 @@ STRINGS = {
         "ru": "Поменять местами языки",
         "sk": "Prehodiť jazyky",
     },
+    # ---- Menu bar / keyboard commands & context menus (iOS-only, iPadOS title case) ----
+    "Swap Languages": {
+        "en": "Swap Languages", "cs": "Prohodit jazyky", "uk": "Поміняти місцями мови",
+        "ru": "Поменять местами языки", "sk": "Prehodiť jazyky",
+    },
+    "Start Dictation": {
+        "en": "Start Dictation", "cs": "Spustit diktování", "uk": "Почати диктування",
+        "ru": "Начать диктовку", "sk": "Spustiť diktovanie",
+    },
+    "Stop Dictation": {
+        "en": "Stop Dictation", "cs": "Ukončit diktování", "uk": "Зупинити диктування",
+        "ru": "Остановить диктовку", "sk": "Ukončiť diktovanie",
+    },
+    "Copy Translation": {
+        "en": "Copy Translation", "cs": "Kopírovat překlad", "uk": "Копіювати переклад",
+        "ru": "Копировать перевод", "sk": "Kopírovať preklad",
+    },
+    "Speak Translation": {
+        "en": "Speak Translation", "cs": "Přečíst překlad", "uk": "Озвучити переклад",
+        "ru": "Озвучить перевод", "sk": "Prečítať preklad",
+    },
+    "Speak": {
+        "en": "Speak", "cs": "Přečíst", "uk": "Озвучити", "ru": "Озвучить", "sk": "Prečítať",
+    },
+    "Clear Conversation": {
+        "en": "Clear Conversation", "cs": "Vymazat konverzaci", "uk": "Очистити розмову",
+        "ru": "Очистить разговор", "sk": "Vymazať konverzáciu",
+    },
     "Done": {
         "en": "Done",
         "cs": "Hotovo",
         "uk": "Готово",
         "ru": "Готово",
         "sk": "Hotovo",
-    },
-    "Close": {
-        "en": "Close",
-        "cs": "Zavřít",
-        "uk": "Закрити",
-        "ru": "Закрыть",
-        "sk": "Zavrieť",
     },
     "Charles Translator": {
         # App name / proper noun — identity

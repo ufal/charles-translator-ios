@@ -12,6 +12,9 @@ struct CharlesTranslatorApp: App {
                 .environment(environment)
         }
         .modelContainer(modelContainer)
+        .commands {
+            TranslatorCommands(environment: environment)
+        }
     }
 
     /// `.modelContainer(for:)` force-crashes the app if the on-disk store can't

@@ -30,7 +30,11 @@ before public release.
 | `Delete` (History swipe) | Delete | Android `delete_cd` is a content-description ("smazat z historie"); iOS swipe-action needs a short verb. | Smazat | Видалити | Удалить | Zmazať |
 | `Favourite` / `Unfavourite` (History swipe) | Favourite / Unfavourite | Android has `add_to_favourites_cd`/`remove_from_favourites_cd` (content descriptions). iOS uses compact action verbs. | Oblíbit / Zrušit oblíbené | Додати в обране / Видалити з обраного | Добавить в избранное / Удалить из избранного | Pridať do obľúbených / Odobrať z obľúbených |
 | `Done` (keyboard toolbar) | Done | Android has no keyboard toolbar. | Hotovo | Готово | Готово | Hotovo |
-| `Close` (language picker) | Close | Android has no sheet dismiss button. | Zavřít | Закрити | Закрыть | Zavrieť |
+| `Swap Languages` (iPad menu bar / keyboard command) | Swap Languages | iOS-only menu-bar command; title case per iPadOS menu convention (the button's accessibility label `Swap languages` is unchanged). | Prohodit jazyky | Поміняти місцями мови | Поменять местами языки | Prehodiť jazyky |
+| `Start Dictation` / `Stop Dictation` (menu bar) | Start / Stop Dictation | iOS-only menu-bar command. | Spustit / Ukončit diktování | Почати / Зупинити диктування | Начать диктовку / Остановить диктовку | Spustiť / Ukončiť diktovanie |
+| `Copy Translation` (menu bar, output button, History context menu) | Copy Translation | Android has only a content description for copy. | Kopírovat překlad | Копіювати переклад | Копировать перевод | Kopírovať preklad |
+| `Speak Translation` (menu bar, output button) / `Speak` (History) | Speak Translation / Speak | Android has only TTS content descriptions. | Přečíst překlad / Přečíst | Озвучити переклад / Озвучити | Озвучить перевод / Озвучить | Prečítať preklad / Prečítať |
+| `Clear Conversation` (menu bar) | Clear Conversation | iOS-only menu-bar command. | Vymazat konverzaci | Очистити розмову | Очистить разговор | Vymazať konverzáciu |
 | `Settings` (tab label + title) | Settings | Matches Android `settings_title`; included for completeness. | Nastavení | Налаштування | Настройки | Nastavenia |
 | `Translate` (tab label) | Translate | Android has no tab label (icon cluster). | Překladač | Перекладач | Переводчик | Prekladač |
 | `Privacy` (Settings section header) | Privacy | Android labels this section `settings_data_collection_title` = "Data processing". iOS HIG uses "Privacy" for a consent/data section header. | Ochrana soukromí | Конфіденційність | Конфиденциальность | Ochrana súkromia |

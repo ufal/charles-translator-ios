@@ -73,6 +73,7 @@ struct SettingsView: View {
                 }
             }
         }
+        .readableContentMargins()
         .navigationTitle("Settings")
         .task {
             appEnvironment.offlineSpeechStatusStore.refresh()
@@ -107,6 +108,7 @@ private struct AboutView: View {
                 Link("Contact support", destination: URL(string: "mailto:lindat-help@ufal.mff.cuni.cz")!)
             }
         }
+        .readableContentMargins()
         .navigationTitle("About")
     }
 }
